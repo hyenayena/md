@@ -15,11 +15,26 @@ The central hub of Markdown files for yena's agents: one place for instructions,
 
 | Path in the hub | What it is |
 |---|---|
-| `CLAUDE.md`, `SOUL.md`, … | Instructions every agent can inherit |
+| `YENA.md` | Your instructions for every model, see [Instructions](#instructions) |
+| `SOUL.md`, … | Other texts agents can inherit |
 | `agents/*.md` | Subagents |
 | `skills/<name>/SKILL.md` | Skills |
 
 On load the module makes sure the hub exists, with the folders `agents/` and `skills/`.
+
+## Instructions
+
+`YENA.md` holds your instructions for every model. Each provider shows it to its model under the name that model knows:
+
+| Provider | Name the model sees |
+|---|---|
+| claude | `CLAUDE.md` |
+| gemini | `GEMINI.md` |
+| grok | `AGENTS.md` |
+
+- **The names are aliases.** They exist only for the model: the hub holds no file, link or copy with them, and a change always lands in `YENA.md`.
+- **An older hub** has `CLAUDE.md` instead. On load the module renames it to `YENA.md`, content untouched. With both files there it touches neither: `YENA.md` counts, and the log warns (`two instruction files in the hub`).
+- **Going back** to an older yena needs the old name again: `mv YENA.md CLAUDE.md` in the hub.
 
 ## How agent modules use it
 
@@ -37,7 +52,11 @@ Import `src/public.ts`. Other modules never build the hub path themselves.
 | `hubDirFor(moduleDataDir)` | The hub's path, from the caller's own data folder |
 | `ensureHub` | Creates the hub when it is missing |
 | `HUB_DIRS` | The folders the hub always has |
+| `adoptInstructions(hub)` | The rename above |
+| `instructionsFile(hub)` | The file to read: the old name only while it could not be renamed |
+| `readInstructions({hub, deny, followLink, notice})` | The text: the first 64 KB, no `@file` imports, no link unless `followLink`. A deny on `YENA.md` or on the old name keeps it out |
+| `editInstructions({hub, from, to, dry})` | Replaces one piece of the file, never through a link. For providers whose own tools cannot reach the hub: gemini and grok |
 
 ## Code
 
-`src/index.ts` is the plugin entry (`runtime: "node"`); `src/hub.ts` holds `hubDir`, `ensureHub` and `HUB_DIRS`.
+`src/index.ts` is the plugin entry (`runtime: "node"`); `src/hub.ts` holds `hubDir`, `ensureHub` and `HUB_DIRS`; `src/instructions.ts` holds the instructions.
