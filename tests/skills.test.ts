@@ -23,8 +23,8 @@ const hubWith = (files: Record<string, string>): string => {
 test('module skills and the hub ones are one list; the user\'s own counts first', () => {
 	const hub = hubWith({'notes/SKILL.md': skill('My notes'), 'doer/SKILL.md': skill('My doer'), 'synced/a/SKILL.md': skill('no'), '.trash/SKILL.md': skill('no'), 'hidden/SKILL.md': skill('no', 'x', 'disable-model-invocation: true\n')});
 	const mods = mkdtempSync(path.join(tmp, 'mods-'));
-	const modules = ['doer', 'pin'].map(name => ({name, skill: put(path.join(mods, name, 'SKILL.md'), skill(`Module ${name}`))}));
-	const list = listSkills({hub, modules: [...modules, {name: 'core'}, {name: 'gone', skill: path.join(mods, 'gone', 'SKILL.md')}]});
+	const modules = ['doer', 'pin'].map(name => ({name, skills: [{name, commands: [], file: put(path.join(mods, name, 'SKILL.md'), skill(`Module ${name}`))}]}));
+	const list = listSkills({hub, modules: [...modules, {name: 'core'}, {name: 'gone', skills: [{name: 'gone', commands: [], file: path.join(mods, 'gone', 'SKILL.md')}]}]});
 	assert.deepEqual(list.map(s => [s.name, s.description]), [['doer', 'My doer'], ['notes', 'My notes'], ['pin', 'Module pin']]);
 	assert.deepEqual(listSkills({hub: path.join(tmp, 'missing')}), []);
 });
@@ -64,4 +64,14 @@ test('nothing outside the folder and nothing closed is read, by a link either', 
 	symlinkSync(path.join(hub, 'skills', 'b'), path.join(hub, 'skills', 'z'));
 	assert.deepEqual(listSkills({hub, deny}).map(s => s.name), ['a']);
 	assert.deepEqual(listSkills({hub}).map(s => s.name), ['a', 'b', 'z']);
+});
+
+test('a module can have several skills; a reader gets only those whose commands it may run', () => {
+	const mods = mkdtempSync(path.join(tmp, 'many-'));
+	const of = (name: string, commands: string[]) => ({name, commands, file: put(path.join(mods, name, 'SKILL.md'), skill(name, 'body', `commands: ${commands.join(', ')}\n`))});
+	const sources = {hub: hubWith({}), modules: [{name: 'm', skills: [of('read', ['m']), of('send', ['m', 'mail'])]}]};
+	assert.deepEqual(listSkills(sources).map(s => [s.name, s.commands]), [['read', ['m']], ['send', ['m', 'mail']]]);
+	const worker = {...sources, allowed: (c: string) => c === 'm'};
+	assert.deepEqual(listSkills(worker).map(s => s.name), ['read']);
+	assert.equal(readSkill(worker, 'send'), undefined);
 });

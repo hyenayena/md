@@ -38,7 +38,7 @@ On load the module makes sure the hub exists, with the folders `agents/` and `sk
 
 ## Skills
 
-One set of skills for every model: those of the installed modules (manifest `skill`) and yours in the hub. Yours counts before a module's of the same name. Each model reads the same files the way it knows, and nothing is copied for it:
+One set of skills for every model: those of the installed modules (manifest `skills`) and yours in the hub. Yours counts before a module's of the same name. Each model reads the same files the way it knows, and nothing is copied for it:
 
 | Provider | How the model reads a skill |
 |---|---|
@@ -66,7 +66,7 @@ Import `src/public.ts`. Other modules never build the hub path themselves.
 | `instructionsFile(hub)` | The file to read: the old name only while it could not be renamed |
 | `readInstructions({hub, deny, followLink, notice})` | The text: the first 64 KB, no `@file` imports, no link unless `followLink`. A deny on `YENA.md` or on the old name keeps it out |
 | `editInstructions({hub, from, to, dry})` | Replaces one piece of the file, never through a link. For providers whose own tools cannot reach the hub: gemini and grok |
-| `listSkills({hub, modules, deny})` | The skills' names and descriptions, without those with `disable-model-invocation: true`. For gemini and grok, like the next one |
+| `listSkills({hub, modules, deny, allowed})` | The skills' names and descriptions, without those that need a console command `allowed` refuses, and without those with `disable-model-invocation: true`. For gemini and grok, like the next one |
 | `readSkill(sources, name, file?)` | The text of a skill without its head, or another file of its folder: at most 100 KB, never outside the folder, a hidden file or a path the rules close. Claude's names of the console tools become the plain ones |
 
 ## Code
