@@ -1,7 +1,7 @@
 import {closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readSync, realpathSync} from 'node:fs';
 import path from 'node:path';
 
-// The skills every model gets: those of the installed modules (manifest "skill") and the user's own in the hub
+// The skills every model gets: those of the installed modules (manifest "skills") and the user's own in the hub
 // (skills/<name>/SKILL.md). Claude Code reads the same files itself; these functions are for the providers whose
 // model cannot. Nothing is linked or copied.
 const SKILL_FILE = 'SKILL.md';
@@ -9,14 +9,18 @@ export const SKILL_MAX = 100 * 1024;
 const MAX_DESCRIPTION = 1024;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-export type Skill = {name: string; description: string; dir: string};
+export type Skill = {name: string; description: string; dir: string; commands: readonly string[]};
+
+type ModuleSkill = {name: string; commands: readonly string[]; file: string};
 
 export type SkillSources = {
 	hub: string;
 	// BuildInfo.modules of the host.
-	modules?: readonly {name: string; skill?: string}[];
+	modules?: readonly {name: string; skills?: readonly ModuleSkill[]}[];
 	// Paths closed to the reader.
 	deny?: readonly string[];
+	// Whether the reader may run a console command. A skill whose commands it lacks is no use to it and is left out.
+	allowed?: (command: string) => boolean;
 };
 
 const covers = (dir: string, file: string): boolean => {
@@ -94,9 +98,9 @@ const hubSkills = (hub: string): {name: string; dir: string}[] => {
 	}
 };
 
-export function listSkills({hub, modules = [], deny = []}: SkillSources): Skill[] {
+export function listSkills({hub, modules = [], deny = [], allowed = () => true}: SkillSources): Skill[] {
 	const found = new Map<string, Skill>();
-	const own = modules.flatMap(m => (m.skill !== undefined && path.basename(m.skill) === SKILL_FILE ? [{name: m.name, dir: path.dirname(m.skill)}] : []));
+	const own = modules.flatMap(m => (m.skills ?? []).filter(s => path.basename(s.file) === SKILL_FILE).map(s => ({name: s.name, dir: path.dirname(s.file)})));
 	// The user's own skill counts before a module's of the same name.
 	for (const {name, dir} of [...own, ...hubSkills(hub)]) {
 		if (!NAME.test(name) || !lstatSync(path.join(dir, SKILL_FILE), {throwIfNoEntry: false})) continue;
@@ -105,7 +109,13 @@ export function listSkills({hub, modules = [], deny = []}: SkillSources): Skill[
 		const head = headOf(text);
 		if (head.get('disable-model-invocation') === 'true') continue;
 		const description = plainTools(head.get('description') ?? '').replace(/\s+/g, ' ').slice(0, MAX_DESCRIPTION);
-		found.set(name, {name, description, dir});
+		const commands = (head.get('commands') ?? '').split(',').map(c => c.trim()).filter(Boolean);
+		if (!commands.every(allowed)) {
+			// A user's skill hides the module's of its name also when it cannot be used.
+			found.delete(name);
+			continue;
+		}
+		found.set(name, {name, description, dir, commands});
 	}
 	return [...found.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
 }

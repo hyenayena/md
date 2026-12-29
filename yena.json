@@ -1,9 +1,11 @@
 {
 	"name": "md",
-	"version": "0.1.4",
+	"version": "0.1.6",
 	"category": "storage",
 	"description": "Central hub of md files (instructions, agents, skills) shared by yena's agents",
+	"skills": ["skills/hub/SKILL.md"],
 	"runtime": "node",
 	"entry": "src/index.ts",
+	"host": "^0.11.7",
 	"export": {"deny": [".mcp.json"]}
 }

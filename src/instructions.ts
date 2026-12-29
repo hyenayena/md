@@ -1,6 +1,6 @@
-import {randomBytes} from 'node:crypto';
-import {closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, renameSync} from 'node:fs';
 import path from 'node:path';
+import {writeFileAtomicSync} from './deps/host.js';
 
 // The instructions every model gets. Each provider shows them to its model under the name of its own ecosystem
 // (CLAUDE.md, GEMINI.md, AGENTS.md): only a name, never a file, a link or a copy in the hub.
@@ -116,12 +116,9 @@ export function editInstructions({hub, from, to, dry = false}: InstructionsEdit)
 	const after = from === '' ? to : before.slice(0, at) + to + before.slice(at + from.length);
 	if (Buffer.byteLength(after) > INSTRUCTIONS_MAX) return `The instructions would be over ${INSTRUCTIONS_MAX / 1024} KB.`;
 	if (dry) return undefined;
-	const tmp = `${file}.${randomBytes(4).toString('hex')}.tmp`;
 	try {
-		writeFileSync(tmp, after, {flag: 'wx', mode: st ? st.mode & 0o777 : 0o644});
-		renameSync(tmp, file);
+		writeFileAtomicSync(file, after, {mode: st ? st.mode & 0o777 : 0o644, dirMode: 0o755});
 	} catch {
-		rmSync(tmp, {force: true});
 		return 'The instructions could not be written.';
 	}
 	return undefined;
