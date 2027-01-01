@@ -53,6 +53,10 @@ Agent modules depend on `md` and link to the hub instead of keeping their own co
 - makes `<YENA_DATA>/claude/md` a symlink to `../md`;
 - points its `config/agents` and `config/skills` into the hub.
 
+## Knowledge
+
+Every other folder of the hub is knowledge, `projects/<name>` too (the docs of a project). Your own chats read all of it. A chat that works for another (`subchat`, `team`) reads none until whoever gives the work opens a folder to it by name: `--know projects/app,guides`. So keep what belongs together in one folder.
+
 ## For other modules
 
 Import `src/public.ts`. Other modules never build the hub path themselves.
@@ -61,6 +65,7 @@ Import `src/public.ts`. Other modules never build the hub path themselves.
 |---|---|
 | `hubDirFor(moduleDataDir)` | The hub's path, from the caller's own data folder |
 | `ensureHub` | Creates the hub when it is missing |
+| `HUB_SHARED` | What of the hub every chat reads, also one that works for another: the instructions, agents, skills, commands and output styles |
 | `HUB_DIRS` | The folders the hub always has |
 | `adoptInstructions(hub)` | The rename above |
 | `instructionsFile(hub)` | The file to read: the old name only while it could not be renamed |

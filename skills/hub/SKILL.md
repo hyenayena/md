@@ -12,6 +12,7 @@ One folder, `/data/md` in the container, for every model of yena:
 | `YENA.md` | The user's instructions, read at the start of every chat |
 | `skills/<name>/SKILL.md` | A skill of the user's |
 | `agents/<name>.md` | A subagent |
+| other folders, e.g. `projects/<name>` | Knowledge: closed to subchats and teams until it is opened to them (`--know <folder>`), so one folder for one subject |
 
 Show the user the text before you save it, and change nothing here that they did not ask for: it steers every later chat.
 
