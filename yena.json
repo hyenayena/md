@@ -1,6 +1,6 @@
 {
 	"name": "md",
-	"version": "0.1.6",
+	"version": "0.1.7",
 	"category": "storage",
 	"description": "Central hub of md files (instructions, agents, skills) shared by yena's agents",
 	"skills": ["skills/hub/SKILL.md"],
